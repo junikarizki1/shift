@@ -1,0 +1,50 @@
+{
+  "name": "shift-schedule-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "seed": "tsx scripts/seed.ts",
+    "setup": "npm run db:push && npm run seed",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20",
+    "@neondatabase/serverless": "^1.0.0",
+    "@types/node": "^20.14.10",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.19",
+    "bcrypt": "^5.1.1",
+    "cookie": "^0.6.0",
+    "date-fns": "^4.1.0",
+    "drizzle-kit": "^0.30.0",
+    "drizzle-orm": "^0.45.4",
+    "iron-session": "^6.3.0",
+    "lucide-react": "^0.466.0",
+    "next": "^14.2.25",
+    "pg": "^8.13.0",
+    "postcss": "^8.4.38",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.5.4"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@types/bcrypt": "^5.0.2",
+    "@types/jest": "^29.5.14",
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^30.5.2",
+    "tsx": "^4.23.15"
+  }
+}
