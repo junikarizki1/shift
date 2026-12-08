@@ -40,13 +40,15 @@ const DAY_NAMES = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 function getShiftBadgeClass(shift: ShiftType | null): string {
   switch (shift) {
     case 'P':
-      return 'bg-yellow-100 text-yellow-900 border-yellow-300'
+      return 'bg-amber-100 text-amber-900 border-amber-300'
     case 'S':
-      return 'bg-blue-100 text-blue-900 border-blue-300'
+      return 'bg-sky-100 text-sky-900 border-sky-300'
     case 'OFF':
-      return 'bg-pink-100 text-pink-900 border-pink-300'
+      return 'bg-rose-100 text-rose-900 border-rose-300'
+    case 'CUTI':
+      return 'bg-emerald-100 text-emerald-900 border-emerald-300'
     default:
-      return 'bg-gray-100 text-gray-600 border-gray-200'
+      return 'bg-slate-100 text-slate-600 border-slate-200'
   }
 }
 
@@ -277,19 +279,25 @@ export default function ManagePatternsModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 md:p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[92vh] flex flex-col">
+    <div
+      className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col border border-slate-200/80"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Modal Header */}
-        <div className="flex justify-between items-center p-4 border-b">
+        <div className="flex justify-between items-center p-4 sm:p-5 border-b border-slate-100">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Atur Pola Shift</h2>
-            <p className="text-xs text-gray-500">
+            <h2 className="text-lg font-bold text-slate-900">Atur Pola Shift</h2>
+            <p className="text-xs text-slate-500">
               Siklus 6 hari berulang per karyawan. Versi baru tidak mengubah jadwal sebelum tanggal berlaku.
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-gray-100 rounded"
+            className="p-2 hover:bg-slate-100 rounded-xl text-slate-500"
             disabled={saving}
             aria-label="Tutup"
           >

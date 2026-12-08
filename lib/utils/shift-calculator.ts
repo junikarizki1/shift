@@ -1,4 +1,7 @@
-export type ShiftType = 'P' | 'S' | 'OFF'
+export type PatternShiftType = 'P' | 'S' | 'OFF'
+export type ShiftType = PatternShiftType | 'CUTI'
+
+export const MAX_ANNUAL_LEAVE = 12
 
 export interface Pattern {
   effectiveFrom: string // YYYY-MM-DD
@@ -10,6 +13,14 @@ export interface Override {
   date: string // YYYY-MM-DD
   shift: ShiftType
   note?: string
+}
+
+export interface LeaveUsageSummary {
+  year: number
+  used: number
+  remaining: number
+  max: number
+  dates: { date: string; note?: string }[]
 }
 
 export interface ResolvedShift {
@@ -160,5 +171,65 @@ export function resolveShift(
   return {
     shift: null,
     source: 'none',
+  }
+}
+
+/**
+ * Summarize an employee's annual CUTI overrides for a given calendar year.
+ */
+export function getAnnualLeaveSummary(
+  employeeOverrides: Override[],
+  year: number,
+  maxAnnualLeave: number = MAX_ANNUAL_LEAVE
+): LeaveUsageSummary {
+  const yearPrefix = `${year}-`
+  const dates = employeeOverrides
+    .filter((o) => o.shift === 'CUTI' && o.date.startsWith(yearPrefix))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((o) => ({
+      date: o.date,
+      note: o.note,
+    }))
+
+  const used = dates.length
+  return {
+    year,
+    used,
+    remaining: Math.max(0, maxAnnualLeave - used),
+    max: maxAnnualLeave,
+    dates,
+  }
+}
+
+/**
+ * Check whether assigning CUTI on targetDate stays within the annual limit.
+ * If targetDate already has a CUTI override, updating it does not consume another slot.
+ */
+export function canAssignLeave(
+  employeeOverrides: Override[],
+  targetDate: string,
+  maxAnnualLeave: number = MAX_ANNUAL_LEAVE
+): { allowed: boolean; used: number; remaining: number; max: number } {
+  if (!isValidDateYMD(targetDate)) {
+    return { allowed: false, used: 0, remaining: maxAnnualLeave, max: maxAnnualLeave }
+  }
+
+  const yearPrefix = `${targetDate.slice(0, 4)}-`
+  const usedOtherDates = employeeOverrides.filter(
+    (o) => o.shift === 'CUTI' && o.date.startsWith(yearPrefix) && o.date !== targetDate
+  ).length
+
+  const alreadyLeaveOnTarget = employeeOverrides.some(
+    (o) => o.shift === 'CUTI' && o.date === targetDate
+  )
+
+  const totalUsed = usedOtherDates + (alreadyLeaveOnTarget ? 1 : 0)
+  const allowed = usedOtherDates < maxAnnualLeave
+
+  return {
+    allowed,
+    used: totalUsed,
+    remaining: Math.max(0, maxAnnualLeave - totalUsed),
+    max: maxAnnualLeave,
   }
 }

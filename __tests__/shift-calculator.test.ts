@@ -2,6 +2,9 @@ import {
   resolveShift,
   addDaysYMD,
   isValidDateYMD,
+  getAnnualLeaveSummary,
+  canAssignLeave,
+  MAX_ANNUAL_LEAVE,
   Pattern,
   Override,
 } from '@/lib/utils/shift-calculator'
@@ -153,5 +156,56 @@ describe('Shift Calculator', () => {
     expect(isValidDateYMD('2026-02-29')).toBe(false)
     expect(isValidDateYMD('2026-13-01')).toBe(false)
     expect(isValidDateYMD('invalid')).toBe(false)
+  })
+
+  test('CUTI override takes precedence over pattern without shifting following days', () => {
+    const overrides: Override[] = [
+      { date: '2026-12-03', shift: 'CUTI', note: 'Cuti tahunan disetujui' },
+    ]
+
+    const leaveDay = resolveShift('2026-12-03', [patternA], overrides)
+    expect(leaveDay.shift).toBe('CUTI')
+    expect(leaveDay.source).toBe('override')
+    expect(leaveDay.note).toBe('Cuti tahunan disetujui')
+
+    const nextDay = resolveShift('2026-12-04', [patternA], overrides)
+    expect(nextDay.shift).toBe('P')
+    expect(nextDay.source).toBe('pattern')
+  })
+
+  test('Annual leave quota enforces maximum 12 times per year per calendar year', () => {
+    const overrides2026: Override[] = Array.from({ length: 12 }, (_, idx) => ({
+      date: `2026-${String(idx + 1).padStart(2, '0')}-05`,
+      shift: 'CUTI' as const,
+      note: `Cuti ke-${idx + 1}`,
+    }))
+    // Add a non-CUTI override and a 2027 CUTI override to verify filtering
+    overrides2026.push({ date: '2026-12-10', shift: 'OFF', note: 'Izin' })
+    overrides2026.push({ date: '2027-01-05', shift: 'CUTI', note: 'Cuti 2027' })
+
+    const summary2026 = getAnnualLeaveSummary(overrides2026, 2026)
+    expect(summary2026.used).toBe(12)
+    expect(summary2026.remaining).toBe(0)
+    expect(summary2026.max).toBe(MAX_ANNUAL_LEAVE)
+
+    const summary2027 = getAnnualLeaveSummary(overrides2026, 2027)
+    expect(summary2027.used).toBe(1)
+    expect(summary2027.remaining).toBe(11)
+
+    // 13th CUTI in 2026 must be blocked
+    const checkNew2026 = canAssignLeave(overrides2026, '2026-12-20')
+    expect(checkNew2026.allowed).toBe(false)
+    expect(checkNew2026.used).toBe(12)
+    expect(checkNew2026.remaining).toBe(0)
+
+    // Updating an existing CUTI date (e.g. editing note) in 2026 is still allowed
+    const checkExisting2026 = canAssignLeave(overrides2026, '2026-12-05')
+    expect(checkExisting2026.allowed).toBe(true)
+
+    // Assigning CUTI in 2027 is allowed
+    const check2027 = canAssignLeave(overrides2026, '2027-02-10')
+    expect(check2027.allowed).toBe(true)
+    expect(check2027.used).toBe(1)
+    expect(check2027.remaining).toBe(11)
   })
 })

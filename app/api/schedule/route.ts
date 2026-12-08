@@ -6,9 +6,12 @@ import {
   resolveShift,
   formatDateYMD,
   getDaysInMonth,
+  getAnnualLeaveSummary,
+  MAX_ANNUAL_LEAVE,
   Pattern,
   Override,
   ShiftType,
+  LeaveUsageSummary,
 } from '@/lib/utils/shift-calculator'
 
 export const dynamic = 'force-dynamic'
@@ -36,6 +39,8 @@ export async function GET(request: NextRequest) {
     const daysInMonth = getDaysInMonth(year, monthNum)
     const startDateStr = formatDateYMD(year, monthNum, 1)
     const endDateStr = formatDateYMD(year, monthNum, daysInMonth)
+    const yearStartStr = `${year}-01-01`
+    const yearEndStr = `${year}-12-31`
 
     // Get active employees sorted by sortOrder
     const activeEmployees = await db
@@ -53,6 +58,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         {
           month,
+          year,
+          maxLeavePerYear: MAX_ANNUAL_LEAVE,
+          leaveSummary: {},
           employees: [],
           schedule: emptySchedule,
           totalDays: daysInMonth,
@@ -63,8 +71,8 @@ export async function GET(request: NextRequest) {
 
     const employeeIds = activeEmployees.map(e => e.id)
 
-    // Fetch applicable patterns and month overrides in parallel
-    const [allPatterns, monthOverrides] = await Promise.all([
+    // Fetch applicable patterns and all year overrides in parallel
+    const [allPatterns, yearOverrides] = await Promise.all([
       db
         .select()
         .from(patterns)
@@ -81,8 +89,8 @@ export async function GET(request: NextRequest) {
         .where(
           and(
             inArray(overrides.employeeId, employeeIds),
-            gte(overrides.date, startDateStr),
-            lte(overrides.date, endDateStr)
+            gte(overrides.date, yearStartStr),
+            lte(overrides.date, yearEndStr)
           )
         ),
     ])
@@ -99,15 +107,29 @@ export async function GET(request: NextRequest) {
       patternsByEmployee.set(p.employeeId, list)
     }
 
-    const overridesByEmployee = new Map<number, Override[]>()
-    for (const o of monthOverrides) {
-      const list = overridesByEmployee.get(o.employeeId) ?? []
-      list.push({
+    const monthOverridesByEmployee = new Map<number, Override[]>()
+    const yearOverridesByEmployee = new Map<number, Override[]>()
+    for (const o of yearOverrides) {
+      const mapped: Override = {
         date: o.date,
         shift: o.shift as ShiftType,
         note: o.note || undefined,
-      })
-      overridesByEmployee.set(o.employeeId, list)
+      }
+      const yearList = yearOverridesByEmployee.get(o.employeeId) ?? []
+      yearList.push(mapped)
+      yearOverridesByEmployee.set(o.employeeId, yearList)
+
+      if (o.date >= startDateStr && o.date <= endDateStr) {
+        const monthList = monthOverridesByEmployee.get(o.employeeId) ?? []
+        monthList.push(mapped)
+        monthOverridesByEmployee.set(o.employeeId, monthList)
+      }
+    }
+
+    const leaveSummary: Record<number, LeaveUsageSummary> = {}
+    for (const emp of activeEmployees) {
+      const empYearOverrides = yearOverridesByEmployee.get(emp.id) ?? []
+      leaveSummary[emp.id] = getAnnualLeaveSummary(empYearOverrides, year, MAX_ANNUAL_LEAVE)
     }
 
     // Build schedule per day
@@ -116,7 +138,7 @@ export async function GET(request: NextRequest) {
       const dateStr = formatDateYMD(year, monthNum, day)
       const shifts = activeEmployees.map(employee => {
         const employeePatterns = patternsByEmployee.get(employee.id) ?? []
-        const employeeOverrides = overridesByEmployee.get(employee.id) ?? []
+        const employeeOverrides = monthOverridesByEmployee.get(employee.id) ?? []
         const resolved = resolveShift(dateStr, employeePatterns, employeeOverrides)
 
         return {
@@ -136,6 +158,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         month,
+        year,
+        maxLeavePerYear: MAX_ANNUAL_LEAVE,
+        leaveSummary,
         employees: activeEmployees,
         schedule,
         totalDays: daysInMonth,

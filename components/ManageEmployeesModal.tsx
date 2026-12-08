@@ -203,18 +203,24 @@ export default function ManageEmployeesModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 md:p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-xl w-full max-h-[92vh] flex flex-col">
-        <div className="flex justify-between items-center p-4 border-b">
+    <div
+      className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-w-xl w-full max-h-[92vh] flex flex-col border border-slate-200/80"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center p-4 sm:p-5 border-b border-slate-100">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Kelola Karyawan</h2>
-            <p className="text-xs text-gray-500">
+            <h2 className="text-lg font-bold text-slate-900">Kelola Karyawan</h2>
+            <p className="text-xs text-slate-500">
               Ubah nama, atur urutan tampil, tambah, atau nonaktifkan karyawan.
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-gray-100 rounded"
+            className="p-2 hover:bg-slate-100 rounded-xl text-slate-500"
             aria-label="Tutup"
           >
             <X className="w-5 h-5" />
@@ -231,13 +237,13 @@ export default function ManageEmployeesModal({
               placeholder="Nama karyawan baru..."
               maxLength={50}
               disabled={busyId !== null}
-              className="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
               required
             />
             <button
               type="submit"
               disabled={busyId !== null || !newName.trim()}
-              className="px-3 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 flex items-center gap-1"
+              className="px-4 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
             >
               <Plus className="w-4 h-4" />
               <span>Tambah</span>

@@ -31,7 +31,7 @@ export const overrides = pgTable('overrides', {
   id: serial('id').primaryKey(),
   employeeId: integer('employee_id').references(() => employees.id, { onDelete: 'cascade' }).notNull(),
   date: date('date').notNull(),
-  shift: text('shift').notNull(), // 'P', 'S', or 'OFF'
+  shift: text('shift').notNull(), // 'P', 'S', 'OFF', or 'CUTI'
   note: text('note'),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 }, (table) => ({
